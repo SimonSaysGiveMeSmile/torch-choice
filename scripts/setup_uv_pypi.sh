@@ -14,6 +14,10 @@
 #      the "ModuleNotFoundError: No module named 'torch'" failure that
 #      otherwise occurs in a one-shot install.
 #   2. Install torch-choice itself from PyPI on top of those prerequisites.
+#   3. Check the result against the requirements that the installed release
+#      itself declares, and move any package that violates them. The local
+#      pyproject.toml can be newer than the release and allow versions the
+#      release rules out (torch-choice 1.0.7 requires numpy<2.0).
 #
 # A minimal replication archive can be produced by running
 # `create_minimal_replication_release.sh` from the repo root — it preserves
@@ -148,6 +152,25 @@ echo -e "${BLUE}[INFO]${NC} Installing ${SPEC} from PyPI..."
 #              the package lands.
 uv pip install --python .venv/bin/python --no-deps "${SPEC}"
 echo -e "${GREEN}[SUCCESS]${NC} ${SPEC} installed from PyPI into .venv."
+
+# ---------------------------------------------------------------------------
+# Step 4b: make the environment satisfy the installed release's requirements
+# ---------------------------------------------------------------------------
+# Step 3 resolved the prerequisites from the *local* pyproject.toml. That file
+# can be newer than the release installed in step 4 and allow versions the
+# release itself rules out: torch-choice 1.0.7 requires numpy<2.0, while later
+# sources accept NumPy 2. `uv pip check` detects such a mismatch. Installing
+# the release again, this time with its dependencies, lets uv move the
+# affected packages to versions the release accepts.
+if ! uv pip check --python .venv/bin/python > /dev/null 2>&1; then
+    echo -e "${BLUE}[INFO]${NC} Prerequisites do not match the requirements declared by ${SPEC}; aligning them..."
+    uv pip install --python .venv/bin/python "${SPEC}"
+fi
+if ! uv pip check --python .venv/bin/python; then
+    echo -e "${RED}[ERROR]${NC} The environment still violates the requirements of its packages (see above)."
+    exit 1
+fi
+echo -e "${GREEN}[SUCCESS]${NC} Installed packages satisfy the requirements declared by ${SPEC}."
 
 # Lock the venv against further auto-syncs. From here on, `uv run` would
 # otherwise notice pyproject.toml's [project] declaring "torch-choice" and
