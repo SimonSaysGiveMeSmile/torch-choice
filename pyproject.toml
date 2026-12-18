@@ -31,8 +31,13 @@ classifiers = [
 dependencies = [
     "numpy>=1.22",
     "termcolor>=1.1.0",
-    "scikit-learn",
-    "pandas>=1.4.3",
+    # NumPy 2 exists for Python 3.9 and newer. Older builds of scikit-learn and
+    # pandas fail at import next to it, so require the first releases that work
+    # with both NumPy 1.x and NumPy 2 there. Python 3.8 only has NumPy 1.x.
+    "scikit-learn>=1.4.2; python_version >= '3.9'",
+    "scikit-learn; python_version < '3.9'",
+    "pandas>=2.2.2; python_version >= '3.9'",
+    "pandas>=1.4.3; python_version < '3.9'",
     "tabulate>=0.8.10",
     "torch>=1.12.0",
     "torchvision>=0.13.0",
