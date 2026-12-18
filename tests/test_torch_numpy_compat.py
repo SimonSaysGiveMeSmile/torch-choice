@@ -59,8 +59,11 @@ class TestTorchNumpyBridgeCheck(unittest.TestCase):
         message = str(caught.exception)
         self.assertIn(torch.__version__, message)
         self.assertIn(np.__version__, message)
-        self.assertIn("numpy<2", message)
-        self.assertIn("upgrade PyTorch", message)
+        # NumPy 1.x on its own would break the packages that need NumPy 2, and
+        # a newer PyTorch on its own would break torchvision.
+        self.assertIn('pip install "numpy<2" torch-choice', message)
+        self.assertIn("upgrade PyTorch and torchvision together", message)
+        self.assertIn("pip install --upgrade torch torchvision", message)
 
     def test_intel_mac_is_told_to_install_numpy_1(self):
         # There is no newer PyTorch to upgrade to on an Intel Mac.
@@ -72,8 +75,9 @@ class TestTorchNumpyBridgeCheck(unittest.TestCase):
 
         message = str(caught.exception)
         self.assertIn("Intel Macs", message)
-        self.assertIn("numpy<2", message)
+        self.assertIn('pip install "numpy<2" torch-choice', message)
         self.assertNotIn("upgrade PyTorch", message)
+        self.assertNotIn("--upgrade", message)
 
     def test_other_runtime_errors_are_not_masked(self):
         unrelated = RuntimeError("unrelated failure")

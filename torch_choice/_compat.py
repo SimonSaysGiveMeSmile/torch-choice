@@ -26,15 +26,27 @@ def check_torch_numpy_bridge() -> None:
     except RuntimeError as error:
         if "numpy is not available" not in str(error).lower():
             raise
+        # Installed on its own, NumPy 1.x would leave the packages that need
+        # NumPy 2 in place (pandas 3.1 and SciPy 1.18, for example), and they
+        # would then fail to import. Naming torch-choice in the same command
+        # makes the installer choose versions of its dependencies that accept
+        # NumPy 1.x. torchvision is upgraded with PyTorch for a similar reason:
+        # the torchvision built for the old PyTorch fails to import next to a
+        # newer one.
+        numpy_1 = 'pip install "numpy<2" torch-choice'
         if sys.platform == "darwin" and platform.machine() == "x86_64":
             remedy = (
-                "PyTorch no longer publishes builds for Intel Macs, so install "
-                'NumPy 1.x: pip install "numpy<2".'
+                "PyTorch no longer publishes builds for Intel Macs, so go back to "
+                "NumPy 1.x. Install it together with torch-choice, so that pandas "
+                f"and the other packages that depend on NumPy follow: {numpy_1}"
             )
         else:
             remedy = (
-                'Install NumPy 1.x (pip install "numpy<2") or upgrade PyTorch to a '
-                "release that supports NumPy 2."
+                "Either go back to NumPy 1.x, installed together with torch-choice "
+                "so that pandas and the other packages that depend on NumPy follow "
+                f"({numpy_1}), or upgrade PyTorch and torchvision together to "
+                "releases that support NumPy 2 (pip install --upgrade torch "
+                "torchvision)."
             )
         raise ImportError(
             f"torch-choice cannot run in this environment: PyTorch {torch.__version__} "

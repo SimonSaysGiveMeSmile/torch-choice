@@ -395,12 +395,19 @@ uv pip compile pyproject.toml -o uv.lock
 
 6. **`ImportError: torch-choice cannot run in this environment` (PyTorch and NumPy)**: The installed PyTorch was built for NumPy 1.x, but NumPy 2 is installed. This happens on Intel Macs, where PyTorch 2.2.2 is the newest build available, and when you pin an older PyTorch, for example for a specific CUDA version.
    ```bash
-   # Stay on NumPy 1.x (the only option on Intel Macs)
-   uv pip install "numpy<2"
+   # Stay on NumPy 1.x (the only option on Intel Macs). Install it together with
+   # torch-choice. On its own, "numpy<2" leaves pandas, SciPy and other packages
+   # that need NumPy 2 in place, and they then fail to import.
+   uv pip install "numpy<2" -e .             # source checkout; add your extras, e.g. -e ".[complete]"
+   uv pip install "numpy<2" torch-choice     # installed from PyPI
 
-   # Or, where a newer build exists, move to a PyTorch release that supports NumPy 2
-   uv pip install --upgrade torch
+   # Or, where a newer build exists, move to a PyTorch release that supports NumPy 2.
+   # Upgrade torchvision in the same command: the torchvision built for the old
+   # PyTorch fails to import next to a newer one. If PyTorch came from a specific
+   # index (see item 2), pass the same --index-url again.
+   uv pip install --upgrade torch torchvision
    ```
+   A plain `uv run` puts the environment back to the versions in `uv.lock`, which undoes the first fix. After it, use `uv run --no-sync` (or `export UV_NO_SYNC=1`), or activate the environment instead.
 
 ## Integration with IDEs
 
