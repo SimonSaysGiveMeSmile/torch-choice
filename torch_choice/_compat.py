@@ -17,7 +17,12 @@ def check_torch_numpy_bridge() -> None:
     train to completion and fail only afterwards.
     """
     try:
-        torch.zeros(1).numpy()
+        # Name the device and the dtype. A program can change both defaults
+        # before it imports torch-choice (torch.set_default_device,
+        # torch.set_default_dtype), and a tensor on a GPU, or of a dtype that
+        # NumPy lacks such as bfloat16, cannot be converted even when PyTorch
+        # and NumPy work together.
+        torch.zeros(1, dtype=torch.float32, device="cpu").numpy()
     except RuntimeError as error:
         if "numpy is not available" not in str(error).lower():
             raise

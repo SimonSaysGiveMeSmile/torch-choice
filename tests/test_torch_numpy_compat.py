@@ -20,6 +20,37 @@ class TestTorchNumpyBridgeCheck(unittest.TestCase):
     def test_passes_in_a_working_environment(self):
         check_torch_numpy_bridge()
 
+    @unittest.skipUnless(
+        hasattr(torch, "set_default_device"), "needs torch.set_default_device"
+    )
+    def test_passes_when_the_default_device_is_not_the_cpu(self):
+        # A program may select a GPU as the default device before it imports
+        # torch-choice. A tensor on another device cannot be converted to an
+        # array directly, which says nothing about PyTorch and NumPy. The
+        # "meta" device stands in for a GPU because every machine has it.
+        if hasattr(torch, "get_default_device"):
+            previous = torch.get_default_device()
+        else:
+            previous = "cpu"
+        torch.set_default_device("meta")
+        try:
+            check_torch_numpy_bridge()
+        finally:
+            torch.set_default_device(previous)
+
+    def test_passes_when_numpy_lacks_the_default_dtype(self):
+        # NumPy has no bfloat16, so a tensor of that dtype cannot be converted
+        # even though PyTorch and NumPy work together.
+        previous = torch.get_default_dtype()
+        try:
+            torch.set_default_dtype(torch.bfloat16)
+        except Exception:
+            self.skipTest("this PyTorch does not accept bfloat16 as the default dtype")
+        try:
+            check_torch_numpy_bridge()
+        finally:
+            torch.set_default_dtype(previous)
+
     def test_broken_bridge_raises_import_error_with_instructions(self):
         with _broken_bridge(), mock.patch.object(_compat.sys, "platform", "linux"):
             with self.assertRaises(ImportError) as caught:
